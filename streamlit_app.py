@@ -61,7 +61,7 @@ with tab2:
     
     if api_key:
         genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        model = genai.GenerativeModel('gemini-3.5-flash')
         
         if st.session_state.graph_data["equation"]:
             st.success(f"💡 AI เห็นข้อมูลกราฟแล้ว: {st.session_state.graph_data['equation']}")
