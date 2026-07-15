@@ -1,6 +1,2 @@
-Plaintext
-streamlit
-pandas
-numpy
 matplotlib
 google-generativeai
