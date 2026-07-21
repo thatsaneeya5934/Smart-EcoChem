@@ -13,17 +13,57 @@ if "chat_history" not in st.session_state:
 if "graph_data" not in st.session_state:
     st.session_state.graph_data = {"equation": "", "r_squared": ""}
 
-st.title("🧪 ห้องแล็บเคมี AI: สารละลาย")
+st.title("🧪 ห้องแล็บเคมี AI")
 
-# แบ่งแท็บการใช้งาน
-tab1, tab2 = st.tabs(["📊 1. สร้างกราฟมาตรฐาน", "🤖 2. ผู้ช่วย AI วิเคราะห์"])
+# ==========================================
+# 📌 ส่วนที่ 1: แถบสารบัญกิจกรรมการทดลอง (Sidebar)
+# ==========================================
+st.sidebar.header("📋 สารบัญกิจกรรมการทดลอง")
+lab_choice = st.sidebar.radio(
+    "เลือกใบงานการทดลอง:",
+    [
+        "1. สารละลายและการดูดกลืนแสง",
+        "2. อัตราการเกิดปฏิกิริยาเคมี",
+        "3. การไทเทรตกรด-เบส"
+    ]
+)
 
-# --- แท็บที่ 1: กรอกข้อมูลและสร้างกราฟ ---
+# กำหนดรูปแบบข้อมูลตามแล็บที่เลือก
+if lab_choice == "1. สารละลายและการดูดกลืนแสง":
+    col_x, col_y = "ความเข้มข้น (mol/L)", "ค่าการดูดกลืนแสง (Abs)"
+    init_x = [0.1, 0.2, 0.3, 0.4, 0.5]
+    init_y = [0.0, 0.0, 0.0, 0.0, 0.0]
+    lab_context = "เรื่องสารละลายและการดูดกลืนแสง (Beer-Lambert Law)"
+
+elif lab_choice == "2. อัตราการเกิดปฏิกิริยาเคมี":
+    col_x, col_y = "เวลา (วินาที)", "ปริมาณสารผลิตภัณฑ์"
+    init_x = [10, 20, 30, 40, 50]
+    init_y = [0.0, 0.0, 0.0, 0.0, 0.0]
+    lab_context = "เรื่องอัตราการเกิดปฏิกิริยาเคมี และความสัมพันธ์กับเวลา"
+
+else:
+    col_x, col_y = "ปริมาตรสารละลายมาตรฐาน (mL)", "ค่า pH"
+    init_x = [2, 4, 6, 8, 10]
+    init_y = [7.0, 7.0, 7.0, 7.0, 7.0]
+    lab_context = "เรื่องการไทเทรตกรด-เบส และการเปลี่ยนแปลงค่า pH"
+
+st.sidebar.divider()
+st.sidebar.info(f"📍 **กำลังทำแล็บ:**\n{lab_choice}")
+
+# ==========================================
+# 📌 ส่วนที่ 2: แบ่งแท็บการใช้งาน
+# ==========================================
+tab1, tab2 = st.tabs(["📊 1. ตารางบันทึกและกราฟ", "🤖 2. ผู้ช่วย AI วิเคราะห์"])
+
+# --- แท็บที่ 1: ตารางและกราฟ ---
 with tab1:
-    st.info("กรอกค่าความเข้มข้น (X) และค่าการดูดกลืนแสง (Y) ของสารละลาย")
+    st.subheader(f"📊 {lab_choice}")
+    st.caption("กรอกข้อมูลจากการทดลองในตารางด้านล่างเพื่อประมวลผลกราฟ")
+    
+    # ตารางแบบไดนามิก ปรับชื่อคอลัมน์ตามแล็บที่เลือก
     df_init = pd.DataFrame({
-        "ความเข้มข้น (mol/L)": [0.1, 0.2, 0.3, 0.4, 0.5],
-        "ค่าที่วัดได้ (Y)": [0.0, 0.0, 0.0, 0.0, 0.0]
+        col_x: init_x,
+        col_y: init_y
     })
     edited_df = st.data_editor(df_init, num_rows="dynamic", use_container_width=True)
     
@@ -44,29 +84,30 @@ with tab1:
             st.success(f"สมการเส้นตรง: {st.session_state.graph_data['equation']} (R² = {st.session_state.graph_data['r_squared']})")
             
             fig, ax = plt.subplots()
-            ax.scatter(x, y, color='blue', label='Data Points')
-            ax.plot(x, y_pred, color='red', linestyle='--', label='Trendline')
-            ax.set_xlabel("Concentration (X)")
-            ax.set_ylabel("Absorbance (Y)")
+            ax.scatter(x, y, color='blue', label='จุดข้อมูลทดลอง')
+            ax.plot(x, y_pred, color='red', linestyle='--', label='เส้นแนวโน้ม')
+            ax.set_xlabel(col_x)
+            ax.set_ylabel(col_y)
             ax.legend()
             ax.grid(True)
             st.pyplot(fig)
         else:
-            st.warning("⚠️ กรุณากรอกข้อมูลในช่อง Y ให้ครบถ้วนก่อนครับ")
+            st.warning("⚠️ กรุณากรอกข้อมูลในตารางให้เรียบร้อยก่อนสร้างกราฟครับ")
 
-# --- แท็บที่ 2: หน้าต่างแชต AI ---
+# --- แท็บที่ 2: AI แชต ---
 with tab2:
     st.markdown("### 💬 พูดคุยและวิเคราะห์ผลกับครู AI")
     api_key = st.text_input("🔑 รหัส Gemini API Key", type="password")
     
     if api_key:
         genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-3.5-flash')
+        # ใช้โมเดล gemini-2.5-flash สำหรับวิเคราะห์ข้อมูลเสถียรและรวดเร็ว
+        model = genai.GenerativeModel('gemini-2.5-flash')
         
         if st.session_state.graph_data["equation"]:
-            st.success(f"💡 AI เห็นข้อมูลกราฟแล้ว: {st.session_state.graph_data['equation']}")
+            st.success(f"💡 AI พร้อมช่วยวิเคราะห์ {lab_choice} (สมการ: {st.session_state.graph_data['equation']})")
         else:
-            st.info("💡 กรุณาสร้างกราฟในแท็บแรกก่อนสลับมาคุยกับ AI นะครับ")
+            st.info("💡 สร้างกราฟในแท็บแรกก่อนสลับมาคุยกับ AI นะครับ")
 
         for msg in st.session_state.chat_history:
             with st.chat_message(msg["role"]):
@@ -80,8 +121,8 @@ with tab2:
             eq = st.session_state.graph_data["equation"]
             r2 = st.session_state.graph_data["r_squared"]
             
-            # ยุบคำสั่งสืบเสาะให้อยู่บรรทัดเดียว ป้องกันปัญหาระบบอ่านเว้นวรรคผิดพลาด
-            system_prompt = f"คุณคือ AI ครูเคมี สอนเรื่องสารละลาย ม.4 ให้ใช้การสอนแบบสืบเสาะ (Inquiry) ห้ามบอกคำตอบตรงๆ ให้ใช้คำถามกระตุ้นคิด ข้อมูลกราฟปัจจุบันของเด็กคือ สมการ {eq} และค่า R² = {r2} คำถามของนักเรียนคือ: {user_prompt}"
+            # ส่งบริบทบทเรียน + ค่ากราฟ ให้ AI วิเคราะห์ได้อย่างตรงแล็บ
+            system_prompt = f"คุณคือ AI ครูเคมี สอนบทเรียน {lab_context} ให้ใช้การสอนแบบสืบเสาะ (Inquiry) ห้ามบอกคำตอบตรงๆ ให้ตั้งคำถามกระตุ้นคิด ข้อมูลกราฟปัจจุบันของเด็กคือ สมการ {eq} และค่า R² = {r2} คำถามนักเรียน: {user_prompt}"
             
             with st.chat_message("assistant"):
                 response = model.generate_content(system_prompt)
